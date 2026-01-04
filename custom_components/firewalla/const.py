@@ -48,3 +48,17 @@ SERVICE_RESUME_RULE: Final = "resume_rule"
 
 # Default Values
 DEFAULT_SCAN_INTERVAL: Final = 60  # seconds
+FAST_SCAN_INTERVAL: Final = 30  # For critical updates
+SLOW_SCAN_INTERVAL: Final = 300  # For less critical data
+
+# API Configuration
+DEFAULT_TIMEOUT: Final = 30  # seconds
+DEFAULT_MAX_RETRIES: Final = 3
+DEFAULT_RETRY_DELAY: Final = 2  # seconds
+
+# Limits
+MAX_DEVICES_PER_BOX: Final = 1000
+MAX_RULES_PER_BOX: Final = 500
+
+# Cache Configuration
+DEVICE_GROUPS_CACHE_TTL: Final = 3600  # 1 hour in seconds

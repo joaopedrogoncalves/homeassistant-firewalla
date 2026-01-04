@@ -11,7 +11,8 @@ from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .entity_base import FirewallaBaseEntity, FirewallaRuleEntity
+from .entity_base import FirewallaRuleEntity
+from .switch_helpers import generate_rule_name, get_rule_icon
 
 from .const import (
     ATTR_GID,
@@ -104,64 +105,14 @@ class FirewallaRuleSwitch(FirewallaRuleEntity, SwitchEntity):
     def __init__(self, coordinator, rule, device_info):
         """Initialize the switch."""
         super().__init__(coordinator, rule, device_info)
-        
-        # Determine icon based on action (allow/block)
-        action = rule.get("action", "").lower()
-        if action == "allow":
-            self._attr_icon = "mdi:checkbox-multiple-marked-circle"
-        elif action == "block" or action == "deny":
-            self._attr_icon = "mdi:block-helper"
-        elif action == "timelimit":
-            self._attr_icon = "mdi:clock"
-        else:
-            self._attr_icon = "mdi:shield"
-        
-        # Create a descriptive name based on the rule notes, group, or type and target
-        rule_type = rule.get("type", "unknown")
-        rule_target = rule.get("target", "unknown")
-        
-        # Get target value if it's a dictionary
-        if isinstance(rule_target, dict):
-            target_value = rule_target.get("value", "unknown")
-            target_type = rule_target.get("type", "")
-            if target_type and target_value:
-                target_str = f"{target_type}: {target_value}"
-            else:
-                target_str = target_value
-        else:
-            target_str = str(rule_target)
-            
-        # Get notes and group information
-        rule_notes = rule.get("notes", "")
-        device_name = device_info.get("name", "Firewalla")
-        
-        # Check for group name in scope
-        group_name = ""
-        scope = rule.get("scope", {})
-        if isinstance(scope, dict) and scope.get("type") == "group":
-            group_id = scope.get("value")
-            if group_id and coordinator.data and "device_groups" in coordinator.data:
-                group_name = coordinator.data["device_groups"].get(group_id, "")
-        
-        # Create name with the most descriptive information available
-        name_parts = []
-        
-        # Add notes if available, otherwise use target info
-        if rule_notes:
-            name_parts.append(rule_notes)
-        else:
-            if target_type == "category":
-                name_parts.append(f"category: {target_value}")
-            elif target_str and target_str != "unknown":
-                name_parts.append(target_str)
-        
-        # Add group name if available
-        if group_name:
-            name_parts.insert(0, f"group: {group_name}")
-            
-        # Construct final name
-        name = " - ".join(name_parts)
-        self._attr_name = f"Rule: {name}"
+
+        # Set icon based on rule action
+        action = rule.get("action", "")
+        self._attr_icon = get_rule_icon(action)
+
+        # Generate descriptive name for the rule
+        device_groups = coordinator.data.get("device_groups", {}) if coordinator.data else {}
+        self._attr_name = generate_rule_name(rule, device_info, device_groups)
         
         # Set device info
         self._attr_device_info = DeviceInfo(
